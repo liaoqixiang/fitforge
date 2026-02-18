@@ -1,0 +1,99 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { SessionProvider } from "@/components/layout/SessionProvider";
+import { Navbar } from "@/components/layout/Navbar";
+import { Button } from "@/components/ui/Button";
+import { Badge, DifficultyBadge, CategoryBadge } from "@/components/ui/Badge";
+import { api } from "@/lib/api-client";
+import type { Program } from "@/types";
+
+function ManageProgramsContent() {
+  const [programs, setPrograms] = useState<Program[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.getPrograms({ limit: "50" })
+      .then((res) => setPrograms(res.items))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this program?")) return;
+    await api.deleteProgram(id);
+    setPrograms((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-8">
+      <div className="flex items-center justify-between mb-8">
+        <h1 className="text-2xl font-bold text-gray-900">Manage Programs</h1>
+        <Button>
+          <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          New Program
+        </Button>
+      </div>
+
+      {loading ? (
+        <div className="space-y-3">
+          {[1, 2, 3].map((i) => <div key={i} className="h-20 bg-gray-200 rounded-xl animate-pulse" />)}
+        </div>
+      ) : programs.length === 0 ? (
+        <div className="text-center py-16 bg-white rounded-2xl border border-gray-200">
+          <p className="text-gray-500 font-medium">No programs yet</p>
+          <p className="text-sm text-gray-400 mt-1">Create your first training program</p>
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+          <div className="divide-y divide-gray-100">
+            {programs.map((program) => (
+              <div key={program.id} className="flex items-center gap-4 p-4 hover:bg-gray-50">
+                <div className="w-20 h-14 rounded-lg bg-gray-100 overflow-hidden shrink-0">
+                  {program.thumbnailUrl ? (
+                    <img src={program.thumbnailUrl} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-100 to-purple-100 text-blue-300">
+                      <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" /></svg>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-gray-900 truncate">{program.title}</p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <CategoryBadge category={program.category} />
+                    <DifficultyBadge difficulty={program.difficulty} />
+                    {program.isPremium && <Badge variant="premium">PRO</Badge>}
+                    <span className="text-xs text-gray-400">{program.durationWeeks} weeks</span>
+                  </div>
+                </div>
+
+                <div className="flex gap-2 shrink-0">
+                  <Link href={`/program/${program.id}`}>
+                    <button className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600" title="View">
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
+                    </button>
+                  </Link>
+                  <button onClick={() => handleDelete(program.id)} className="p-2 rounded-lg hover:bg-red-50 text-gray-400 hover:text-red-600" title="Delete">
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" /></svg>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function ManageProgramsPage() {
+  return (
+    <SessionProvider>
+      <Navbar />
+      <ManageProgramsContent />
+    </SessionProvider>
+  );
+}

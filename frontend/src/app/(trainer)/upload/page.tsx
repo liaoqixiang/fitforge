@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { SessionProvider } from "@/components/layout/SessionProvider";
 import { Navbar } from "@/components/layout/Navbar";
 import { Button } from "@/components/ui/Button";
@@ -26,10 +26,15 @@ const difficulties = [
 
 function UploadContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const editId = searchParams.get("edit");
+  const isEditMode = Boolean(editId);
+
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [loadingWorkout, setLoadingWorkout] = useState(isEditMode);
 
   const [form, setForm] = useState({
     title: "",
@@ -43,6 +48,25 @@ function UploadContent() {
     isPremium: false,
     isPublished: false,
   });
+
+  useEffect(() => {
+    if (editId) {
+      api.getWorkout(editId).then((workout: any) => {
+        setForm({
+          title: workout.title || "",
+          description: workout.description || "",
+          durationMinutes: workout.durationMinutes || 30,
+          category: workout.category || "Strength",
+          difficulty: workout.difficulty || "Intermediate",
+          equipment: workout.equipment?.join(", ") || "",
+          tags: workout.tags?.join(", ") || "",
+          calorieEstimate: workout.calorieEstimate || 200,
+          isPremium: workout.isPremium || false,
+          isPublished: workout.isPublished ?? false,
+        });
+      }).finally(() => setLoadingWorkout(false));
+    }
+  }, [editId]);
 
   const updateForm = (field: string, value: any) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -59,14 +83,21 @@ function UploadContent() {
         tags: form.tags ? form.tags.split(",").map((s) => s.trim()) : [],
       };
 
-      const { id } = await api.createWorkout(workoutData);
+      let workoutId: string;
+
+      if (isEditMode) {
+        await api.updateWorkout(editId!, workoutData);
+        workoutId = editId!;
+      } else {
+        const { id } = await api.createWorkout(workoutData);
+        workoutId = id;
+      }
 
       // Upload video if selected
       if (videoFile) {
         setUploading(true);
-        const { uploadUrl } = await api.getUploadUrl(id);
+        const { uploadUrl } = await api.getUploadUrl(workoutId);
 
-        // Upload directly to Azure Blob Storage
         const xhr = new XMLHttpRequest();
         xhr.upload.addEventListener("progress", (e) => {
           if (e.lengthComputable) {
@@ -94,9 +125,22 @@ function UploadContent() {
     }
   };
 
+  if (loadingWorkout) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-8 animate-pulse">
+        <div className="h-8 bg-gray-200 rounded w-48 mb-8" />
+        <div className="space-y-4">
+          {[1, 2, 3, 4].map((i) => <div key={i} className="h-12 bg-gray-200 rounded-xl" />)}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-2xl mx-auto px-4 py-8">
-      <h1 className="text-2xl font-bold text-gray-900 mb-8">Upload Workout</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mb-8">
+        {isEditMode ? "Edit Workout" : "Upload Workout"}
+      </h1>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="bg-white rounded-2xl border border-gray-200 p-6 space-y-5">
@@ -132,7 +176,9 @@ function UploadContent() {
 
         {/* Video Upload */}
         <div className="bg-white rounded-2xl border border-gray-200 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Video File</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">
+            {isEditMode ? "Replace Video (optional)" : "Video File"}
+          </h2>
           <div className="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center">
             {videoFile ? (
               <div>
@@ -166,7 +212,7 @@ function UploadContent() {
 
         <div className="flex gap-3">
           <Button type="submit" size="lg" loading={saving || uploading}>
-            {uploading ? "Uploading Video..." : "Create Workout"}
+            {uploading ? "Uploading Video..." : isEditMode ? "Update Workout" : "Create Workout"}
           </Button>
           <Button type="button" variant="outline" size="lg" onClick={() => router.back()}>
             Cancel
@@ -181,7 +227,16 @@ export default function UploadPage() {
   return (
     <SessionProvider>
       <Navbar />
-      <UploadContent />
+      <Suspense fallback={
+        <div className="max-w-2xl mx-auto px-4 py-8 animate-pulse">
+          <div className="h-8 bg-gray-200 rounded w-48 mb-8" />
+          <div className="space-y-4">
+            {[1, 2, 3, 4].map((i) => <div key={i} className="h-12 bg-gray-200 rounded-xl" />)}
+          </div>
+        </div>
+      }>
+        <UploadContent />
+      </Suspense>
     </SessionProvider>
   );
 }

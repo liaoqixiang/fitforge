@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { SessionProvider } from "@/components/layout/SessionProvider";
 import { Navbar } from "@/components/layout/Navbar";
@@ -9,6 +10,7 @@ import { api } from "@/lib/api-client";
 import type { Workout } from "@/types";
 
 function ManageWorkoutsContent() {
+  const router = useRouter();
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -81,7 +83,7 @@ function ManageWorkoutsContent() {
                 </div>
 
                 <div className="flex gap-2 shrink-0">
-                  <button className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600" title="Edit">
+                  <button onClick={() => router.push(`/upload?edit=${workout.id}`)} className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600" title="Edit">
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" /></svg>
                   </button>
                   <button onClick={() => handleDelete(workout.id)} className="p-2 rounded-lg hover:bg-red-50 text-gray-400 hover:text-red-600" title="Delete">

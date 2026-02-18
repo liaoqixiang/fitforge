@@ -280,6 +280,31 @@ public class TrainerDashboardController : ControllerBase
         return NoContent();
     }
 
+    public record UpdateTrainerProfileRequest(
+        string? DisplayName, string? Bio, string[]? Specialties,
+        string? CertificationDetails, string? InstagramUrl,
+        string? YoutubeUrl, string? WebsiteUrl);
+
+    [HttpPut("profile")]
+    public async Task<IActionResult> UpdateTrainerProfile([FromBody] UpdateTrainerProfileRequest request)
+    {
+        var userId = User.GetUserId();
+        var trainer = await _trainerService.GetByUserIdAsync(userId);
+        if (trainer == null) return NotFound(new { error = "Trainer profile not found" });
+
+        if (request.DisplayName != null) trainer.DisplayName = request.DisplayName;
+        if (request.Bio != null) trainer.Bio = request.Bio;
+        if (request.Specialties != null) trainer.Specialties = request.Specialties;
+        if (request.CertificationDetails != null) trainer.CertificationDetails = request.CertificationDetails;
+        if (request.InstagramUrl != null) trainer.InstagramUrl = request.InstagramUrl;
+        if (request.YoutubeUrl != null) trainer.YoutubeUrl = request.YoutubeUrl;
+        if (request.WebsiteUrl != null) trainer.WebsiteUrl = request.WebsiteUrl;
+        trainer.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+        return Ok(new { trainer.Id, trainer.DisplayName });
+    }
+
     [HttpGet("analytics")]
     public async Task<IActionResult> GetAnalytics()
     {

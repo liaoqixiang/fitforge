@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { SessionProvider } from "@/components/layout/SessionProvider";
 import { Navbar } from "@/components/layout/Navbar";
@@ -13,9 +13,12 @@ const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function ProgramDetailContent() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const [program, setProgram] = useState<Program | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeWeek, setActiveWeek] = useState(0);
+  const [isSaved, setIsSaved] = useState(false);
+  const [savingFavorite, setSavingFavorite] = useState(false);
 
   useEffect(() => {
     api.getProgram(id).then(setProgram).finally(() => setLoading(false));
@@ -82,12 +85,45 @@ function ProgramDetailContent() {
           </div>
 
           <div className="flex gap-3 mt-6">
-            <Button size="lg">Start Program</Button>
-            <Button variant="outline" size="lg">
-              <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+            <Button
+              size="lg"
+              onClick={() => {
+                const firstWeek = program.weeks?.[0];
+                if (firstWeek) {
+                  const firstWorkout = firstWeek.workouts
+                    .filter((pw) => !pw.isRestDay && pw.workout)
+                    .sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.orderInDay - b.orderInDay)[0];
+                  if (firstWorkout?.workout) {
+                    router.push(`/workout/${firstWorkout.workout.id}`);
+                    return;
+                  }
+                }
+                router.push("/browse");
+              }}
+            >
+              Start Program
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              loading={savingFavorite}
+              onClick={async () => {
+                if (isSaved) return;
+                setSavingFavorite(true);
+                try {
+                  await api.addFavorite({ programId: id });
+                  setIsSaved(true);
+                } catch (err) {
+                  console.error(err);
+                } finally {
+                  setSavingFavorite(false);
+                }
+              }}
+            >
+              <svg className="w-4 h-4 mr-2" fill={isSaved ? "currentColor" : "none"} viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
               </svg>
-              Save
+              {isSaved ? "Saved" : "Save"}
             </Button>
           </div>
         </div>

@@ -94,6 +94,11 @@ export const api = {
     apiRequest<any>(`/api/trainer/programs/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   deleteProgram: (id: string) =>
     apiRequest<void>(`/api/trainer/programs/${id}`, { method: "DELETE" }),
+  updateTrainerProfile: (data: {
+    displayName?: string; bio?: string; specialties?: string[];
+    certificationDetails?: string; instagramUrl?: string;
+    youtubeUrl?: string; websiteUrl?: string;
+  }) => apiRequest<any>("/api/trainer/profile", { method: "PUT", body: JSON.stringify(data) }),
   getTrainerAnalytics: () => apiRequest<any>("/api/trainer/analytics"),
 
   // Billing
